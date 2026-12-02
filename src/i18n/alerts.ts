@@ -16,7 +16,7 @@ const en = {
   lastChecked: "Last checked", never: "Not checked yet", ruleExpired: "Year range expired", active: "Watching", met: "Condition met", paused: "Paused", matched: "Matched forecast", year: "Year", forecastAt: "Forecast generated", model: "Model forecast", fallback: "Fallback forecast (not a live-price guarantee)",
   skipped: "In-app only", pending: "Email queued", sending: "Email sending", sent: "Email accepted", failed: "Email delivery failed", expired: "Email retry window expired",
   alerts_unavailable: "Alerts are temporarily unavailable. Check the database setup and try again.", email_unavailable: "Email delivery is unavailable. Turn off email to save an in-app alert.", invalid_alert: "Choose a positive USD threshold and a valid year range within the current 10-year forecast.", alert_limit: "You can save up to 50 rules. Delete a rule before adding another.", sign_in_required: "Your session expired. Sign in again.", not_found: "This item no longer exists or is not accessible.", forbidden: "The request could not be verified. Reload this page and try again.",
-  poll: "Checked every 2 minutes while this panel is open; scheduled checks also run when you are away. Only the latest 50 notifications are shown.",
+  poll: "Checked every 2 minutes while this panel is open. Background checks and email delivery run daily by default (Hobby-compatible). Only the latest 50 notifications are shown.",
   oil: "Oil", electricity: "Electricity", water: "Water", global: "Global", asia: "Asia", europe: "Europe", africa: "Africa", americas: "Americas", oceania: "Oceania",
 };
 type Copy = Record<keyof typeof en, string>;
@@ -33,7 +33,7 @@ const es: Copy = {
   lastChecked: "Última comprobación", never: "Sin comprobar", ruleExpired: "Intervalo de años caducado", active: "En seguimiento", met: "Condición cumplida", paused: "Pausada", matched: "Previsión coincidente", year: "Año", forecastAt: "Previsión generada", model: "Previsión del modelo", fallback: "Previsión de respaldo (no garantiza precios en vivo)",
   skipped: "Solo en la aplicación", pending: "Correo en cola", sending: "Enviando correo", sent: "Correo aceptado", failed: "Error de envío de correo", expired: "Ventana de reintento caducada",
   alerts_unavailable: "Las alertas no están disponibles temporalmente. Revisa la configuración de la base de datos.", email_unavailable: "El correo no está disponible. Desactívalo para guardar una alerta en la aplicación.", invalid_alert: "Elige un umbral positivo en USD y años válidos dentro de la previsión actual de 10 años.", alert_limit: "Puedes guardar hasta 50 reglas. Elimina una para añadir otra.", sign_in_required: "Tu sesión ha caducado. Inicia sesión de nuevo.", not_found: "El elemento ya no existe o no es accesible.", forbidden: "No se pudo verificar la solicitud. Recarga la página.",
-  poll: "Se comprueba cada 2 minutos con este panel abierto; las comprobaciones programadas continúan en tu ausencia. Se muestran las últimas 50 notificaciones.",
+  poll: "Se comprueba cada 2 minutos con este panel abierto. Las comprobaciones en segundo plano y el envío de correo se ejecutan una vez al día por defecto (compatible con Hobby). Se muestran las últimas 50 notificaciones.",
   oil: "Petróleo", electricity: "Electricidad", water: "Agua", global: "Global", asia: "Asia", europe: "Europa", africa: "África", americas: "Américas", oceania: "Oceanía",
 };
 const vi: Copy = {
@@ -49,7 +49,7 @@ const vi: Copy = {
   lastChecked: "Kiểm tra gần nhất", never: "Chưa kiểm tra", ruleExpired: "Khoảng năm đã hết hạn", active: "Đang theo dõi", met: "Đã thỏa điều kiện", paused: "Đã tạm dừng", matched: "Dự báo khớp", year: "Năm", forecastAt: "Thời điểm dự báo", model: "Dự báo mô hình", fallback: "Dự báo dự phòng (không bảo đảm giá trực tiếp)",
   skipped: "Chỉ trong ứng dụng", pending: "Email đang chờ", sending: "Đang gửi email", sent: "Email đã được chấp nhận", failed: "Gửi email thất bại", expired: "Đã hết thời gian thử gửi lại",
   alerts_unavailable: "Cảnh báo tạm thời không khả dụng. Kiểm tra cấu hình cơ sở dữ liệu và thử lại.", email_unavailable: "Không thể gửi email. Tắt email để lưu cảnh báo trong ứng dụng.", invalid_alert: "Chọn ngưỡng USD dương và khoảng năm hợp lệ trong dự báo 10 năm hiện tại.", alert_limit: "Tối đa 50 quy tắc. Xóa một quy tắc trước khi thêm mới.", sign_in_required: "Phiên đã hết hạn. Vui lòng đăng nhập lại.", not_found: "Mục này không còn tồn tại hoặc không thể truy cập.", forbidden: "Không thể xác minh yêu cầu. Hãy tải lại trang.",
-  poll: "Kiểm tra mỗi 2 phút khi mở bảng; tác vụ định kỳ vẫn chạy khi bạn vắng mặt. Hiển thị 50 thông báo mới nhất.",
+  poll: "Kiểm tra mỗi 2 phút khi mở bảng. Mặc định kiểm tra nền và gửi email mỗi ngày một lần (tương thích Hobby). Hiển thị 50 thông báo mới nhất.",
   oil: "Dầu", electricity: "Điện", water: "Nước", global: "Toàn cầu", asia: "Châu Á", europe: "Châu Âu", africa: "Châu Phi", americas: "Châu Mỹ", oceania: "Châu Đại Dương",
 };
 export const alertCopy = { en, es, vi };

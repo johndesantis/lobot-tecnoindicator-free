@@ -156,7 +156,7 @@ npm run test:e2e:alerts
 
 Desktop (1440px) and mobile (390px) scenarios cover OTP sign-in, rule creation, threshold evaluation, duplicate suppression, private API responses, persisted rules/history in SSR HTML before hydration, session-cookie refresh, reloads, read acknowledgements, edits, pause/resume, Settings language, deletion, secret-protected cron evaluation while no browser scope is watching, and sign-out. Other market APIs/fonts are stubbed to avoid unrelated external services. Live Supabase Auth mail, Resend delivery, and real hosted cron scheduling still need deployment smoke tests with your own service configuration; local tests cannot certify those external systems or guarantee 100% uptime. The standalone `sandbox-quickstart/` package retains its original placeholder test script and is not an application test suite.
 
-**Verification for this implementation:** clean `npm ci`, strict typecheck, all **50** automated tests, a production build, frozen pnpm lockfile validation, and both desktop/mobile browser scenarios passed. The protected cron was also exercised against the local PostgreSQL-backed fixture. External service provisioning and production email delivery have not been performed.
+**Verification for this implementation:** clean `npm ci`, strict typecheck, all **52** automated tests, a production build, frozen pnpm lockfile validation, and both desktop/mobile browser scenarios passed. The protected cron was also exercised against the local PostgreSQL-backed fixture. External service provisioning and production email delivery have not been performed.
 
 ### API endpoints
 
@@ -204,13 +204,12 @@ The **Alerts** panel is on the main dashboard at `/#alerts`, directly after the 
 
 ### Supabase and email setup
 
-1. Create a Supabase project. In its SQL editor, apply **once**:
-   `supabase/migrations/202611280001_price_alerts.sql`.
+1. Create a Supabase project. In its SQL editor, apply the files in `supabase/migrations/` **once, in filename order**: `202611280001_price_alerts.sql`, then `202611280002_hobby_cron_outbox.sql`. If the first migration is already installed, apply **only the new `202611280002_hobby_cron_outbox.sql` migration**; do not recreate the existing tables.
    Alternatively, initialize/link the Supabase CLI to your project and run `supabase db push`. The migration creates rules, notifications/outbox, indexes, RLS policies, restricted column grants, quota/revision triggers, and service-role-only evaluator/email RPCs. Do not grant public execution on those RPCs or broaden the table grants.
 2. Copy `.env.example` to `.env.local`. Configure `NEXT_PUBLIC_SUPABASE_URL`, **one** of `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the server-only `SUPABASE_SERVICE_ROLE_KEY`. Public keys do not bypass RLS. Never put the service-role key in a `NEXT_PUBLIC_*` variable.
 3. In Supabase Auth, enable email sign-in and set the Site URL to your canonical app origin. Add `<origin>/auth/callback` to allowed redirect URLs (and the corresponding localhost/preview URL if needed). Set `NEXT_PUBLIC_SITE_URL` to that same origin. Configure production Auth email delivery/custom SMTP in Supabase; these settings are separate from alert emails.
 4. The default magic-link email is supported through the PKCE callback, returning to `/#alerts` with cookie authentication. To also use the panel's numeric-code form, include `{{ .Token }}` in the Supabase **Magic Link** email template. Keep `{{ .ConfirmationURL }}` if you want both link and code. Open a PKCE magic link in the same browser that requested it. Supabase's Auth rate limits still apply.
-5. Set a random `CRON_SECRET` (for example `openssl rand -hex 32`). Deploy `vercel.json` on a plan supporting the configured **10-minute** schedule, or invoke `GET /api/cron/evaluate-alerts` from an external scheduler with `Authorization: Bearer <CRON_SECRET>`. Vercel automatically sends that header when the environment variable is configured. The new cron endpoint fails closed if the secret is missing or incorrect. Vercel Hobby's daily-only cron allowance does not support this schedule: change the schedule or use a suitable plan/external scheduler.
+5. Set a random `CRON_SECRET` (for example `openssl rand -hex 32`). The checked-in `vercel.json` is **Hobby-compatible**: factor curation runs daily at `0 2 * * *`, and alert evaluation/email delivery runs daily at `0 3 * * *` (UTC). Hobby can invoke these jobs anywhere within the scheduled hour, so alert cron runs around **03:00–03:59 UTC**, not at a guaranteed exact minute. Background alerts/email can therefore wait until the next daily run. The existing signed-in, two-minute in-app forecast checks are unchanged. Vercel automatically attaches `Authorization: Bearer <CRON_SECRET>`; the new cron endpoint fails closed without the correct secret. For frequent background processing or reliable retries within the email safety window, use an external scheduler to call `GET /api/cron/evaluate-alerts` with that bearer header, or use a Vercel plan supporting a more frequent cron schedule. Do not put a sub-daily expression back into the default Hobby configuration. See [Vercel cron limits](https://vercel.com/docs/cron-jobs/usage-and-pricing).
 6. For optional alert email, configure `RESEND_API_KEY` and `ALERT_EMAIL_FROM` using a **verified Resend sending domain**. Without both, users can still use in-app alerts and the UI disables email selection. No email recipient is accepted from the browser. Email delivery is queued; it normally runs on the next successful cron invocation, not synchronously with a forecast request.
 
 Without Supabase configuration, the Alerts panel displays a setup/unavailable state, while the existing public dashboard continues working. A database outage does not silently replace persisted rules with localStorage-only rules.
@@ -222,7 +221,7 @@ Without Supabase configuration, the Alerts panel displays a setup/unavailable st
 - Signed-in users poll full 10-year `/api/forecast` envelopes for their enabled rules' regions every **120 seconds**, then refresh the Alerts panel. This adds polling that the previous client-only chart did not perform. Forecast GETs piggyback evaluation even on cache hits, conditional **304** responses, and partial-horizon/commodity requests. They evaluate only the authenticated owner's rules, using server-generated data, never client-supplied prices.
 - Public forecast envelopes and cache behavior are unchanged. Cookie-bearing forecast responses are `private, no-store` with `Vary: Cookie`; no per-user state is added to the shared forecast cache. `/api/alerts*` responses are private/no-store. Same-origin mutation checks account for the browser-facing Host behind a preview reverse proxy.
 - Cron selects at most **200** due enabled rules, oldest check first; browser-triggered evaluation selects at most **50** owned rules. There is a database-enforced 60-second minimum evaluation interval per unchanged rule. Full forecasts are reused per region during a run. Rule revisions, row locks, snapshot ordering, and atomic latch + event writes prevent overlapping poll/cron runs from producing duplicate notifications. Short execution budgets defer remaining work to subsequent polls/cron runs.
-- Cron drains at most **20** queued email jobs per run, with a 35-second processing budget. A five-minute lease prevents parallel workers from sending the same job concurrently; budget-deferred jobs release their leases without consuming an attempt. Provider sends are paced for the default Resend rate limit and use `price-alert/<event-id>` idempotency keys. Failures retry on later cron invocations (up to five attempts); jobs older than 23 hours expire before the provider's 24-hour idempotency window. A send accepted by the provider is shown as **Email accepted**, not claimed as inbox delivery. There is no delivery-webhook/inbox confirmation in this version.
+- Cron drains at most **20** queued email jobs per run, with a 35-second processing budget. A five-minute lease prevents parallel workers from sending the same job concurrently; budget-deferred jobs release their leases without consuming an attempt. Provider sends are paced for the default Resend rate limit and use `price-alert/<event-id>` idempotency keys. Failures retry on later cron invocations (up to five attempts); attempted jobs expire 23 hours after their **first delivery claim**, before the provider's 24-hour idempotency window. Never-attempted messages do not expire merely because they waited for the next daily run. On daily-only scheduling, a failed or uncertain first send can expire before the next retry; use an external, more frequent scheduler if retries are required. The 20-job/run and 200-rule/run limits also bound daily throughput. A send accepted by the provider is shown as **Email accepted**, not claimed as inbox delivery. There is no delivery-webhook/inbox confirmation in this version.
 - Pending email is skipped if a rule was edited/paused or the verified account address changed. Already accepted/in-flight mail cannot be recalled. In-app notifications remain even if email fails. No recipient addresses or provider secrets are returned in notification API responses.
 - RLS and explicit owner filters isolate accounts. Authenticated clients can change only allowlisted rule fields and notification `read_at`; they cannot alter ownership, latches, revisions, recipient addresses, delivery state, or evaluator RPC results. Direct Data API writes are also subject to column privileges and the 50-rule database quota.
 
@@ -694,7 +693,7 @@ The client only falls back to the static `FACTORS` / `REGIONAL_FACTORS` arrays d
 
 ### Deployment & Infrastructure
 - **Vercel** — Native Next.js hosting, edge functions, cron jobs
-- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC), plus authenticated price-alert evaluation/outbox delivery (`*/10 * * * *`; plan must support sub-daily cron)
+- **Vercel Cron** (`vercel.json`) — Nightly factor re-curation (`0 2 * * *` UTC), plus authenticated price-alert evaluation/outbox delivery (`0 3 * * *` UTC); both default jobs run once daily for Hobby compatibility
 - **Environment Variables** — Secure secret management (`.env.local` locally, Vercel dashboard in prod)
 
 ---
@@ -771,6 +770,7 @@ lobot-tecnoindicator-free/
 │   ├── alerts/
 │   │   ├── __tests__/
 │   │   │   ├── database.test.mjs
+│   │   │   ├── deployment.test.mjs
 │   │   │   ├── evaluation.test.mjs
 │   │   │   └── handlers.test.mjs
 │   │   ├── auth.ts
@@ -871,7 +871,8 @@ lobot-tecnoindicator-free/
 │       └── cn.ts
 ├── supabase/
 │   └── migrations/
-│       └── 202611280001_price_alerts.sql
+│       ├── 202611280001_price_alerts.sql
+│       └── 202611280002_hobby_cron_outbox.sql
 ├── tests/
 │   ├── e2e/
 │   │   └── alerts.mjs

@@ -1,7 +1,7 @@
 // LOCAL TEST FIXTURE ONLY. No real Supabase project or email is contacted.
 // Start explicitly: node tests/fixtures/supabase.mjs
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const port = Number(process.env.ALERTS_FIXTURE_PORT || 54321);
@@ -18,7 +18,10 @@ await db.exec(`
   grant execute on function auth.uid() to anon,authenticated,service_role;
   insert into auth.users values ('${USER}','alerts@example.com',now());
 `);
-await db.exec(await readFile(new URL("../../supabase/migrations/202611280001_price_alerts.sql", import.meta.url), "utf8"));
+const migrations = new URL("../../supabase/migrations/", import.meta.url);
+for (const file of (await readdir(migrations)).filter((file) => file.endsWith(".sql")).sort()) {
+  await db.exec(await readFile(new URL(file, migrations), "utf8"));
+}
 const jwt = () => [
   { alg: "HS256", typ: "JWT" },
   { sub: USER, email: user.email, role: "authenticated", aud: "authenticated", iss: `http://127.0.0.1:${port}/auth/v1`, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600 },
